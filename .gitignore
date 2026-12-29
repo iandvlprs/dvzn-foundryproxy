@@ -1,0 +1,306 @@
+# =============================================================================
+# FoundryProxy .gitignore
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Project secrets and local config: NEVER commit these
+# -----------------------------------------------------------------------------
+# Real settings, and any other .env.* file. The tracked template is env.example
+# (no leading dot): copy it to .env.
+.env
+.env.*
+!env.example
+
+# Your own model map (copy from models.example.yaml). The example stays tracked.
+models.yaml
+!models.example.yaml
+
+# Corporate CA certs fetched by scripts/fetch-corp-certs.sh
+certs/*
+!certs/.gitkeep
+
+# Service principal certificates, secrets, client API key files
+secrets/*
+!secrets/.gitkeep
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+*.cer
+proxy-api-keys*.txt
+
+# MSAL / Azure token caches if they ever land in the repo
+.azure/
+msal_token_cache*
+*.msal-cache*
+
+# -----------------------------------------------------------------------------
+# Private working notes: kept on disk, never in this repo
+# -----------------------------------------------------------------------------
+/dev-doc/
+/RULES.md
+
+# Local docker-compose overrides
+docker-compose.override.yml
+compose.override.yml
+
+# -----------------------------------------------------------------------------
+# Python
+# -----------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments (venv, virtualenv, pyenv, pipenv, poetry, uv)
+.venv/
+.venv*/
+venv/
+venv*/
+env/
+ENV/
+.env/
+virtualenv/
+.virtualenv/
+Pipfile.lock.bak
+.uv/
+.pixi/
+
+# Conda / Anaconda / Miniconda / Mamba environments
+.conda/
+conda-meta/
+envs/
+.condarc.local
+miniconda*/
+anaconda*/
+mambaforge*/
+miniforge*/
+
+# Packaging / build output
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+wheels/
+*.whl
+sdist/
+develop-eggs/
+share/python-wheels/
+pip-wheel-metadata/
+.installed.cfg
+MANIFEST
+
+# Tests, coverage, type checkers, linters
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+coverage.json
+lcov.info
+junit*.xml
+nosetests.xml
+.cache/
+*.prof
+*.cover
+.tox/
+.nox/
+.hypothesis/
+.mypy_cache/
+.pyright/
+.ruff_cache/
+.pytype/
+.dmypy.json
+dmypy.json
+
+# uv / pdm / poetry local state
+.pdm-python
+.pdm-build/
+__pypackages__/
+
+# Local shell and Python state
+.envrc
+.direnv/
+.python_history
+
+# Jupyter
+.ipynb_checkpoints/
+
+# -----------------------------------------------------------------------------
+# Logs and temp files
+# -----------------------------------------------------------------------------
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig
+*.rej
+*.pid
+nohup.out
+*.dmp
+*.core
+
+# -----------------------------------------------------------------------------
+# Editors and IDEs
+# -----------------------------------------------------------------------------
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.iml
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+.#*
+\#*\#
+.project
+.settings/
+.history/
+.fleet/
+.zed/
+
+# Obsidian vault settings (personal)
+.obsidian/
+
+# More editors / IDEs
+.vs/
+*.code-workspace
+.vscode-test/
+.eclipse/
+.classpath
+.metadata/
+.spyproject/
+.spyderproject
+.ropeproject/
+.netbeans/
+nbproject/
+.kate-swp
+*.kate-swp
+.helix/
+.nova/
+.devcontainer/.env
+.lsp/
+.clj-kondo/.cache/
+
+# -----------------------------------------------------------------------------
+# AI coding assistants: local state, memory and chat history
+# -----------------------------------------------------------------------------
+memory-bank/
+memory_bank/
+memorybank/
+.memory-bank/
+.memory_bank/
+.cursor/
+.cursorignore.local
+.windsurf/
+.codeium/
+.aider*
+!.aiderignore
+.continue/
+.cline/
+.clinerules/
+.roo/
+.roomodes
+.kilocode/
+.kiro/
+.specstory/
+.tabnine/
+.codegpt/
+.copilot/
+.github/copilot-chat/
+.zencoder/
+.augment/
+.gemini/
+.codex/
+.claude/
+CLAUDE.local.md
+.trae/
+.qodo/
+.sourcegraph/
+.cody/
+.junie/
+.idea/ai/
+
+# -----------------------------------------------------------------------------
+# macOS junk
+# -----------------------------------------------------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon[]
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+__MACOSX/
+.localized
+*.icloud
+.metadata_never_index
+.fseventsd/
+.DocumentRevisions-V100/
+.Spotlight-V100/
+.TemporaryItems/
+.Trashes/
+
+# -----------------------------------------------------------------------------
+# Windows junk
+# -----------------------------------------------------------------------------
+System Volume Information/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+~$*
+*:Zone.Identifier
+
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+desktop.ini
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+*.stackdump
+[Dd]esktop.ini
+$Recycle.Bin/
+ehthumbs*.db
+[Tt]humbs.db
+
+# -----------------------------------------------------------------------------
+# Linux junk
+# -----------------------------------------------------------------------------
+.directory
+.Trash-*
+.nfs*
+.fuse_hidden*
+*~.nib
+.gvfs/
+.xdg-desktop-portal*
+
+# Synced-folder clients (Dropbox, OneDrive, Syncthing, Google Drive)
+.dropbox
+.dropbox.attr
+.dropbox.cache/
+.stfolder/
+.stignore.local
+.stversions/
+.sync/
+*.tmp.drivedownload
+.~lock.*#

@@ -1,0 +1,94 @@
+# FoundryProxy compose file.
+#
+# Run it through the wrapper, from any folder:
+#     scripts/compose.sh up -d --build
+#     scripts/compose.sh logs -f
+# The wrapper makes the REPO ROOT the project directory, so `.env`, `models.yaml`, `certs/`
+# and `secrets/` are read from the root and every relative path below is relative to the
+# root. Without the wrapper (from the repo root):
+#     docker compose --project-directory . -f docker/docker-compose.yml up -d --build
+
+name: foundryproxy
+
+services:
+  foundryproxy:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      # Host networking for the build only, so a proxy on the host itself (e.g. px or cntlm
+      # on 127.0.0.1:3128) is reachable during the build. The running container is NOT on
+      # the host network.
+      network: host
+      args:
+        # Match the container user to you, so files in ~/.azure stay yours (the wrapper
+        # fills these in with `id -u` / `id -g`).
+        APP_UID: ${APP_UID:-1000}
+        APP_GID: ${APP_GID:-1000}
+        # Proxy for the build. The wrapper sets FP_BUILD_* from .env, with PROXY_USERNAME /
+        # PROXY_PASSWORD added and PROXY_APPLY_TO_BUILD respected; without the wrapper the
+        # plain .env values are used. Docker keeps these out of the final image.
+        HTTP_PROXY: ${FP_BUILD_HTTP_PROXY-${HTTP_PROXY:-}}
+        http_proxy: ${FP_BUILD_HTTP_PROXY-${HTTP_PROXY:-}}
+        HTTPS_PROXY: ${FP_BUILD_HTTPS_PROXY-${HTTPS_PROXY:-}}
+        https_proxy: ${FP_BUILD_HTTPS_PROXY-${HTTPS_PROXY:-}}
+        NO_PROXY: ${FP_BUILD_NO_PROXY-${NO_PROXY:-}}
+        no_proxy: ${FP_BUILD_NO_PROXY-${NO_PROXY:-}}
+    image: foundryproxy:local
+    container_name: foundryproxy
+    # Reachable from this machine only. Change BIND_ADDRESS in .env only if you really
+    # mean to share it (the proxy warns at startup).
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-8080}:8080"
+    env_file:
+      - path: .env
+        required: true
+    # These win over .env, so a .env written for a native run can't point
+    # the container at host paths. They match the volumes below.
+    environment:
+      LISTEN_HOST: 0.0.0.0
+      LISTEN_PORT: "8080"
+      MODELS_FILE: /config/models.yaml
+      AUTH_CACHE_DIR: /data/msal-cache
+      EXTRA_CA_DIR: /certs
+      CONFIG_DIR: /
+    volumes:
+      # Your Azure CLI sign-in (`az login` on this machine). Read-write: az refreshes tokens.
+      - ~/.azure:/home/app/.azure
+      # The model map. Long form so a missing file is an error, not an empty folder.
+      - type: bind
+        source: ./models.yaml
+        target: /config/models.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      # Corporate CA certificates: re-checked at every start, so a new CA needs no rebuild.
+      - ./certs:/certs:ro
+      # Service principal certificates and secret files.
+      - ./secrets:/secrets:ro
+      # device_code mode keeps its sign-in here. Treat it like a password.
+      - msal-cache:/data/msal-cache
+    # Lets HTTPS_PROXY point at a proxy relay running on this machine (px, cntlm):
+    # use http://host.docker.internal:3128 instead of 127.0.0.1.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.build_opener(u.ProxyHandler({})).open('http://127.0.0.1:8080/healthz', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+    # --- Optional: the service principal secret as a Docker secret -----------------------
+    # Instead of AZURE_CLIENT_SECRET in .env, put the secret in secrets/sp-client-secret.txt,
+    # uncomment these lines and the `secrets:` block at the bottom, and add this line to the
+    # `environment:` block above:   AZURE_CLIENT_SECRET_FILE: /run/secrets/sp_client_secret
+    # secrets:
+    #   - sp_client_secret
+
+volumes:
+  msal-cache:
+
+# secrets:
+#   sp_client_secret:
+#     file: ./secrets/sp-client-secret.txt

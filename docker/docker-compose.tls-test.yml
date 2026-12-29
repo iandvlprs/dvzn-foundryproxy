@@ -1,0 +1,62 @@
+# TLS test: a TLS-inspecting proxy (mitmproxy, with its own CA) between
+# FoundryProxy and a fake Foundry. Checks that the CA from /certs is trusted and that
+# HTTPS_PROXY / NO_PROXY work, using the real image and entrypoint.
+#
+# Run it with:  scripts/tls-test.sh       (builds the image first if needed)
+
+name: foundryproxy-tls-test
+
+services:
+  # The "corporate proxy": intercepts TLS with its own CA. Puts its CA certificate in
+  # the shared test-certs volume, where FoundryProxy picks it up like a corporate CA.
+  mitm:
+    image: mitmproxy/mitmproxy:11.0.2
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        mitmdump --listen-port 8080 --ssl-insecure --set confdir=/mitm &
+        pid=$$!
+        while [ ! -f /mitm/mitmproxy-ca-cert.pem ]; do sleep 0.2; done
+        cp /mitm/mitmproxy-ca-cert.pem /test-certs/mitmproxy-test-ca.crt
+        wait $$pid
+    volumes:
+      - mitm-conf:/mitm
+      - test-certs:/test-certs
+    healthcheck:
+      test: ["CMD", "test", "-f", "/test-certs/mitmproxy-test-ca.crt"]
+      interval: 1s
+      retries: 60
+
+  # The "Foundry": a fake one, with a self-signed certificate.
+  origin:
+    image: foundryproxy:local
+    entrypoint: ["python", "-m", "tests.tls.origin"]
+    working_dir: /work
+    environment:
+      PYTHONPATH: /work
+    volumes:
+      - ./tests:/work/tests:ro
+
+  # FoundryProxy's image, its entrypoint installing the mitmproxy CA from /certs.
+  check:
+    image: foundryproxy:local
+    command: ["python", "-m", "tests.tls.check"]
+    working_dir: /work
+    environment:
+      PYTHONPATH: /work
+      # Not used by the check itself (it passes proxy settings explicitly), but this is how
+      # the real service gets them.
+      HTTPS_PROXY: http://mitm:8080
+      NO_PROXY: localhost,127.0.0.1
+    volumes:
+      - ./tests:/work/tests:ro
+      - test-certs:/certs:ro
+    depends_on:
+      mitm:
+        condition: service_healthy
+      origin:
+        condition: service_started
+
+volumes:
+  mitm-conf:
+  test-certs:

@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "foundryproxy"
+version = "0.1.0"
+description = "Local proxy that forwards Anthropic- and OpenAI-style API calls to Azure AI Foundry using Entra ID."
+readme = "README.md"
+# Python 3.12 is pinned on purpose: 3.13 turns on VERIFY_X509_STRICT, which
+# rejects many corporate TLS-interception CAs.
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi==0.165.0",
+    "uvicorn==0.54.0",
+    "httpx==0.28.1",
+    "azure-identity==1.27.0",
+    "truststore==0.10.5",
+    "pyyaml==6.0.4",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.3",
+    "python-dotenv==1.2.4",   # .env loading outside Docker (also needed by pydantic-settings)
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "respx==0.23.1",
+    "pytest-cov==6.0.0",
+    "cryptography",          # test certificates; already pulled in by azure-identity
+]
+
+[project.scripts]
+foundryproxy = "foundryproxy.__main__:main"
+foundryproxy-doctor = "foundryproxy.doctor:main"
+foundryproxy-fetch-certs = "foundryproxy.fetchcerts:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "docker: needs a working Docker daemon; run with `pytest -m docker` (skipped when Docker isn't available)",
+]
+# The Docker group is slow and needs a daemon, so a plain `pytest` leaves it out.
+addopts = "-m 'not docker'"
+
+[tool.coverage.run]
+source = ["foundryproxy"]
+branch = false
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+skip_covered = true

@@ -1,0 +1,144 @@
+# =============================================================================
+#  FoundryProxy model map  (models.example.yaml)
+# =============================================================================
+#
+#  This file tells the proxy which model names your apps may use, and where each
+#  one lives in Azure AI Foundry. Make your own copy and edit that:
+#
+#      cp models.example.yaml models.yaml
+#
+#  Lines starting with "#" are comments. Indentation matters in this format
+#  (YAML): use spaces, never tabs, and keep things lined up like the examples.
+#
+# -----------------------------------------------------------------------------
+#  ADD A MODEL IN 3 STEPS
+# -----------------------------------------------------------------------------
+#
+#  1. Find the deployment in the Azure AI Foundry portal (https://ai.azure.com):
+#     open your project > "Models + endpoints". Note two things:
+#       - the deployment NAME (e.g. "claude-sonnet-4-5" or "gpt-4o-prod")
+#       - the endpoint, e.g. https://my-foundry.services.ai.azure.com
+#         (put it in .env as FOUNDRY_DEFAULT_ENDPOINT, or under "endpoints:" below)
+#
+#  2. Copy the worked example below that matches the model:
+#       a Claude model  -> copy the "claude-sonnet-4-5" entry
+#       a GPT model     -> copy the "gpt-4o" entry
+#     Change "name" (what your apps will ask for) and "deployment" (the name from step 1).
+#
+#  3. Save the file. The proxy notices within a few seconds, with no restart.
+#     Check with:  curl -H "Authorization: Bearer fp-your-key" http://127.0.0.1:8080/v1/models
+#     If you made a mistake, the proxy keeps the last good version and the log
+#     (scripts/compose.sh logs) says exactly which line is wrong.
+#
+# -----------------------------------------------------------------------------
+#  Using values from .env
+# -----------------------------------------------------------------------------
+#  ${VAR} is replaced with the setting VAR from .env, and ${VAR:-fallback} uses
+#  "fallback" when VAR is empty. Write $$ for a real "$". This lets one models.yaml
+#  work on several machines whose .env files point at different Foundry resources.
+# =============================================================================
+
+
+# --- defaults: settings for every model, unless a model or endpoint says otherwise
+defaults:
+  # scope  [ADVANCED]
+  #   What the proxy asks Azure sign-in for. The value below is right for Azure AI
+  #   Foundry and Azure OpenAI. Leave it alone.
+  #   Default: https://cognitiveservices.azure.com/.default
+  scope: https://cognitiveservices.azure.com/.default
+
+
+# --- endpoints: named Foundry / Azure OpenAI resources (OPTIONAL)
+#   Give each resource a short name here, then point models at it with
+#   "endpoint: <name>". Handy when you have more than one resource.
+#   With only one resource, you can skip this and set FOUNDRY_DEFAULT_ENDPOINT in .env.
+endpoints:
+  # A name you choose (letters, digits, dashes).
+  foundry-main:
+    # url  [REQUIRED for each endpoint]
+    #   The resource's endpoint, from the Foundry portal or the Azure portal
+    #   ("Keys and Endpoint"). Must start with https://. A trailing /anthropic or
+    #   /openai/v1 is fine; the proxy strips it.
+    #   Example: https://my-foundry.services.ai.azure.com
+    url: ${FOUNDRY_DEFAULT_ENDPOINT:-https://YOUR-RESOURCE.services.ai.azure.com}
+
+  aoai-eu:
+    url: https://YOUR-OPENAI-RESOURCE.openai.azure.com
+    # scope  [ADVANCED, optional]
+    #   Overrides defaults.scope for every model on this endpoint.
+    # scope: https://cognitiveservices.azure.com/.default
+
+
+# --- models: the model names your apps can use
+#
+#  Fields of each model:
+#    name         [REQUIRED] what apps send as "model", e.g. in Claude Code or the
+#                 OpenAI SDK. Must be unique. Example: claude-sonnet-4-5
+#    aliases      [OPTIONAL] other names that mean the same model, e.g. the dated
+#                 names some tools send. Example: [sonnet, claude-sonnet-4-5-20250929]
+#    family       [REQUIRED] which API your apps use for it:
+#                   anthropic  (Claude: /v1/messages)
+#                   openai     (GPT and others: /v1/chat/completions, /v1/responses, /v1/embeddings)
+#    style        [REQUIRED] how Foundry expects to be called:
+#                   anthropic-foundry   Claude on Foundry        -> {endpoint}/anthropic/v1/messages
+#                   azure-openai-v1     GPT, the current API     -> {endpoint}/openai/v1/...
+#                   azure-openai-legacy GPT, the older API that  -> {endpoint}/openai/deployments/{deployment}/...
+#                                       needs api_version
+#                 If unsure for a GPT model, try azure-openai-v1 first.
+#    deployment   [REQUIRED] the deployment name in Foundry. This is sent to Foundry
+#                 in place of "name". Example: gpt-4o-prod
+#    endpoint     [OPTIONAL] where the model lives: a name from "endpoints:" above,
+#                 or a full https:// URL.
+#    url          [OPTIONAL] a full https:// URL for this model only; wins over endpoint.
+#                 With neither endpoint nor url, FOUNDRY_DEFAULT_ENDPOINT from .env is used.
+#    api_version  [REQUIRED for azure-openai-legacy only] e.g. "2024-10-21". Put it
+#                 in quotes, or YAML may read it as a date.
+#    scope        [ADVANCED, optional] Azure sign-in scope for this model only.
+#
+#  Common mistakes:
+#    - "name" and "deployment" swapped: apps send the name, Foundry needs the deployment.
+#    - a Claude model with family: openai. Claude Code then gets a 400 that says
+#      which endpoint to use.
+#    - a tab instead of spaces, or an entry not lined up with the others.
+models:
+  # Worked Claude example: Claude Code and the Anthropic SDK can ask for
+  # "claude-sonnet-4-5" (or "sonnet"); the proxy calls the Foundry deployment
+  # "claude-sonnet-4-5" at foundry-main's address + /anthropic/v1/messages.
+  - name: claude-sonnet-4-5
+    aliases: [claude-sonnet-4-5-20250929, sonnet]
+    family: anthropic
+    style: anthropic-foundry
+    endpoint: foundry-main
+    deployment: claude-sonnet-4-5
+
+  # Worked GPT example: the OpenAI SDK or Codex can ask for "gpt-4o"; the proxy calls
+  # the deployment "gpt-4o-prod" at aoai-eu's address + /openai/v1/chat/completions.
+  - name: gpt-4o
+    family: openai
+    style: azure-openai-v1
+    endpoint: aoai-eu
+    deployment: gpt-4o-prod
+
+  # The same deployment through the older Azure OpenAI API, which needs api_version.
+  - name: gpt-4o-legacy
+    family: openai
+    style: azure-openai-legacy
+    endpoint: aoai-eu
+    deployment: gpt-4o-prod
+    api_version: "2024-10-21"
+
+  # A model with its own full URL and no named endpoint:
+  # - name: gpt-4o-mini
+  #   family: openai
+  #   style: azure-openai-v1
+  #   url: https://another-resource.openai.azure.com
+  #   deployment: gpt-4o-mini
+
+
+# --- default_model: what to use when an app asks for a name that isn't listed (OPTIONAL)
+#   Without this, unknown names get a 404 listing the models that exist. With it,
+#   they quietly go to this model instead (handy for tools that insist on their own
+#   model names). Use a "name" from above, one per family. Remove a line to turn it off.
+default_model:
+  anthropic: claude-sonnet-4-5
+  openai: gpt-4o

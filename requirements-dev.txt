@@ -1,0 +1,8 @@
+# Test tools, on top of the runtime dependencies.
+# pyproject.toml ([project.optional-dependencies] dev) is the source of truth.
+-r requirements.txt
+pytest==9.2.0
+pytest-asyncio==1.5.0
+respx==0.23.1
+pytest-cov==6.0.0
+cryptography

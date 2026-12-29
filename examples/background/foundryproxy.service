@@ -1,0 +1,29 @@
+# Run FoundryProxy in the background on Linux, without Docker.
+# A systemd *user* service: no root needed, it runs while you are logged in.
+#
+# 1. Run it once by hand first, so .venv is set up:   python3 scripts/run_local.py --check
+# 2. Change the two paths below to this project's folder (no ~ here: write /home/you/...).
+# 3. Install and start:
+#        mkdir -p ~/.config/systemd/user
+#        cp examples/background/foundryproxy.service ~/.config/systemd/user/
+#        systemctl --user daemon-reload
+#        systemctl --user enable --now foundryproxy
+# 4. Logs: journalctl --user -u foundryproxy -f      Stop: systemctl --user stop foundryproxy
+#    Keep it running after you log out (optional): loginctl enable-linger "$USER"
+#
+# az login: the service uses your own ~/.azure, so sign in as yourself in a terminal.
+
+[Unit]
+Description=FoundryProxy (Anthropic/OpenAI API proxy for Azure AI Foundry)
+After=network-online.target
+
+[Service]
+WorkingDirectory=/home/you/FoundryProxy
+ExecStart=/home/you/FoundryProxy/.venv/bin/python -m foundryproxy --env-file /home/you/FoundryProxy/.env
+Restart=on-failure
+RestartSec=5
+# az is often in ~/.local/bin or /usr/bin; add yours if `which az` says otherwise
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+
+[Install]
+WantedBy=default.target

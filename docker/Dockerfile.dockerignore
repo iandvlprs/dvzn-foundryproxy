@@ -1,0 +1,16 @@
+# Applied automatically by BuildKit to docker/Dockerfile (build context = repo root).
+# Allow-list: send only what the image needs, so .env, secrets/, .git, tests,
+# docs and local caches never reach the build.
+*
+!pyproject.toml
+!README.md
+!src/
+!certs/
+!docker/entrypoint.sh
+
+# ...and drop junk that might sit inside the allowed folders
+**/__pycache__
+**/*.py[cod]
+**/.DS_Store
+certs/*
+!certs/*.crt

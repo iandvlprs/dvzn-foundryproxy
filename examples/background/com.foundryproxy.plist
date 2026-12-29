@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Run FoundryProxy in the background on macOS, without Docker.
+  A launchd agent: no admin needed, it starts when you log in.
+
+  1. Run it once by hand first, so .venv is set up:   python3 scripts/run_local.py (then Ctrl+C)
+  2. Replace /Users/you/FoundryProxy below (four places) with this project's folder.
+  3. Install and start:
+        cp examples/background/com.foundryproxy.plist ~/Library/LaunchAgents/
+        launchctl load -w ~/Library/LaunchAgents/com.foundryproxy.plist
+  4. Logs: tail -f /Users/you/FoundryProxy/foundryproxy.log
+     Stop:  launchctl unload -w ~/Library/LaunchAgents/com.foundryproxy.plist
+
+  az login: the agent uses your own ~/.azure, so sign in as yourself in a terminal.
+  PATH below includes Homebrew's folders so the proxy finds `az`.
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.foundryproxy</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/you/FoundryProxy/.venv/bin/python</string>
+    <string>-m</string>
+    <string>foundryproxy</string>
+    <string>--env-file</string>
+    <string>/Users/you/FoundryProxy/.env</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/you/FoundryProxy</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+  <key>StandardOutPath</key><string>/Users/you/FoundryProxy/foundryproxy.log</string>
+  <key>StandardErrorPath</key><string>/Users/you/FoundryProxy/foundryproxy.log</string>
+</dict>
+</plist>
